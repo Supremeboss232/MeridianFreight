@@ -1,0 +1,493 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public-safe user role and display metadata.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "enum": ["customer", "driver", "admin"]
+        },
+        "avatarUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "UserPrivateContact": {
+      "title": "UserPrivateContact",
+      "description": "Isolated PII contact details for a user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "defaultAddress": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "updatedAt"]
+    },
+    "Shipment": {
+      "title": "Shipment",
+      "description": "Core logistics shipment with route coordinates, customs duties, and payment split.",
+      "type": "object",
+      "properties": {
+        "trackingCode": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "driverId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "receiverName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "originCity": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "originCountry": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 4
+        },
+        "destCity": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "destCountry": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 4
+        },
+        "destLat": {
+          "type": "number"
+        },
+        "destLng": {
+          "type": "number"
+        },
+        "weightKg": {
+          "type": "number"
+        },
+        "declaredValueUsd": {
+          "type": "number"
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["USD", "EUR", "GBP", "CAD", "JPY", "AUD", "SGD", "NGN", "AED", "BRL"]
+        },
+        "shippingFee": {
+          "type": "number"
+        },
+        "vatRate": {
+          "type": "number"
+        },
+        "vatAmount": {
+          "type": "number"
+        },
+        "dutyRate": {
+          "type": "number"
+        },
+        "dutyAmount": {
+          "type": "number"
+        },
+        "totalDue": {
+          "type": "number"
+        },
+        "shippingPaidBy": {
+          "type": "string",
+          "enum": ["sender", "receiver"]
+        },
+        "taxPaidBy": {
+          "type": "string",
+          "enum": ["sender", "receiver"]
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["paid", "shipping_due_receiver", "border_duty_due_receiver"]
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["credit_card", "bank_transfer", "digital_wallet", "unpaid"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "in_transit", "border_hold", "out_for_delivery", "delivered"]
+        },
+        "routeStopOrder": {
+          "type": "number"
+        },
+        "etaIso": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "smsEnabled": {
+          "type": "boolean"
+        },
+        "emailEnabled": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "trackingCode",
+        "ownerId",
+        "driverId",
+        "senderName",
+        "receiverName",
+        "originCity",
+        "originCountry",
+        "destCity",
+        "destCountry",
+        "destLat",
+        "destLng",
+        "weightKg",
+        "declaredValueUsd",
+        "currency",
+        "shippingFee",
+        "vatRate",
+        "vatAmount",
+        "dutyRate",
+        "dutyAmount",
+        "totalDue",
+        "shippingPaidBy",
+        "taxPaidBy",
+        "paymentStatus",
+        "paymentMethod",
+        "status",
+        "routeStopOrder",
+        "etaIso",
+        "smsEnabled",
+        "emailEnabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ShipmentPrivateDetails": {
+      "title": "ShipmentPrivateDetails",
+      "description": "Isolated receiver/sender street address, email, and SMS phone number.",
+      "type": "object",
+      "properties": {
+        "shipmentId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "receiverEmail": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "receiverPhone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "streetAddress": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["shipmentId", "streetAddress", "updatedAt"]
+    },
+    "ShipmentMessage": {
+      "title": "ShipmentMessage",
+      "description": "In-app chat message between customer, driver, and dispatcher.",
+      "type": "object",
+      "properties": {
+        "shipmentId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "senderRole": {
+          "type": "string",
+          "enum": ["customer", "driver", "admin"]
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["shipmentId", "senderId", "senderName", "senderRole", "body", "createdAt"]
+    },
+    "ProofOfDelivery": {
+      "title": "ProofOfDelivery",
+      "description": "Digital signature and photo proof of delivery for a shipment.",
+      "type": "object",
+      "properties": {
+        "shipmentId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "driverId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "signerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "signatureDataUrl": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 200000
+        },
+        "photoDataUrl": {
+          "type": "string",
+          "maxLength": 400000
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["shipmentId", "driverId", "signerName", "signatureDataUrl", "createdAt", "updatedAt"]
+    },
+    "Invoice": {
+      "title": "Invoice",
+      "description": "Automated billing and customs invoice.",
+      "type": "object",
+      "properties": {
+        "invoiceNumber": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 40
+        },
+        "shipmentId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "trackingCode": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "payerType": {
+          "type": "string",
+          "enum": ["sender", "receiver"]
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["USD", "EUR", "GBP", "CAD", "JPY", "AUD", "SGD", "NGN", "AED", "BRL"]
+        },
+        "subtotal": {
+          "type": "number"
+        },
+        "vatAmount": {
+          "type": "number"
+        },
+        "dutyAmount": {
+          "type": "number"
+        },
+        "totalAmount": {
+          "type": "number"
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["credit_card", "bank_transfer", "digital_wallet", "unpaid"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["unpaid", "paid", "refunded"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "invoiceNumber",
+        "shipmentId",
+        "trackingCode",
+        "ownerId",
+        "payerType",
+        "currency",
+        "subtotal",
+        "vatAmount",
+        "dutyAmount",
+        "totalAmount",
+        "paymentMethod",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "NotificationLog": {
+      "title": "NotificationLog",
+      "description": "Push, SMS, and Email dispatch notification log.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "shipmentId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "trackingCode": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "channel": {
+          "type": "string",
+          "enum": ["push", "sms", "email"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "status": {
+          "type": "string",
+          "enum": ["sent", "queued"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "shipmentId", "trackingCode", "channel", "title", "message", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Public-safe user role and display profile."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateContact" },
+      "description": "PII-isolated contact record for user."
+    },
+    "/shipments/{shipmentId}": {
+      "schema": { "$ref": "#/entities/Shipment" },
+      "description": "Shipments owned by customers, assigned to drivers, managed by admins."
+    },
+    "/shipments/{shipmentId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/ShipmentPrivateDetails" },
+      "description": "Isolated receiver email, SMS phone, and street address."
+    },
+    "/shipments/{shipmentId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ShipmentMessage" },
+      "description": "In-app chat messages scoped to shipment participants."
+    },
+    "/shipments/{shipmentId}/pod/{podId}": {
+      "schema": { "$ref": "#/entities/ProofOfDelivery" },
+      "description": "Digital signature and photo proof of delivery."
+    },
+    "/invoices/{invoiceId}": {
+      "schema": { "$ref": "#/entities/Invoice" },
+      "description": "Automated invoices and multi-currency duty/shipping billing."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/NotificationLog" },
+      "description": "Push, SMS, and Email notifications for shipment events."
+    }
+  }
+}

@@ -1,0 +1,432 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerifiedEmail() && (
+        request.auth.token.email == 'supremercydoe@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidCurrency(c) {
+      return c in ['USD', 'EUR', 'GBP', 'CAD', 'JPY', 'AUD', 'SGD', 'NGN', 'AED', 'BRL'];
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'role', 'avatarUrl', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.role in ['customer', 'driver', 'admin']
+        && (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 500))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivateContact(data) {
+      return data.keys().hasAll(['uid', 'email', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'phone', 'defaultAddress', 'updatedAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 40))
+        && (!('defaultAddress' in data) || (data.defaultAddress is string && data.defaultAddress.size() <= 300))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidShipment(data) {
+      return data.keys().hasAll([
+          'trackingCode', 'ownerId', 'driverId', 'senderName', 'receiverName',
+          'originCity', 'originCountry', 'destCity', 'destCountry',
+          'destLat', 'destLng', 'weightKg', 'declaredValueUsd', 'currency',
+          'shippingFee', 'vatRate', 'vatAmount', 'dutyRate', 'dutyAmount', 'totalDue',
+          'shippingPaidBy', 'taxPaidBy', 'paymentStatus', 'paymentMethod',
+          'status', 'routeStopOrder', 'etaIso', 'smsEnabled', 'emailEnabled',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'trackingCode', 'ownerId', 'driverId', 'senderName', 'receiverName',
+          'originCity', 'originCountry', 'destCity', 'destCountry',
+          'destLat', 'destLng', 'weightKg', 'declaredValueUsd', 'currency',
+          'shippingFee', 'vatRate', 'vatAmount', 'dutyRate', 'dutyAmount', 'totalDue',
+          'shippingPaidBy', 'taxPaidBy', 'paymentStatus', 'paymentMethod',
+          'status', 'routeStopOrder', 'etaIso', 'smsEnabled', 'emailEnabled',
+          'createdAt', 'updatedAt'
+        ])
+        && data.trackingCode is string && data.trackingCode.size() >= 5 && data.trackingCode.size() <= 32 && data.trackingCode.matches('^[A-Z0-9\\-]+$')
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.driverId is string && data.driverId.size() >= 1 && data.driverId.size() <= 128 && data.driverId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 120
+        && data.receiverName is string && data.receiverName.size() >= 1 && data.receiverName.size() <= 120
+        && data.originCity is string && data.originCity.size() >= 1 && data.originCity.size() <= 100
+        && data.originCountry is string && data.originCountry.size() >= 2 && data.originCountry.size() <= 4
+        && data.destCity is string && data.destCity.size() >= 1 && data.destCity.size() <= 100
+        && data.destCountry is string && data.destCountry.size() >= 2 && data.destCountry.size() <= 4
+        && data.destLat is number && data.destLat >= -90 && data.destLat <= 90
+        && data.destLng is number && data.destLng >= -180 && data.destLng <= 180
+        && data.weightKg is number && data.weightKg > 0 && data.weightKg <= 50000
+        && data.declaredValueUsd is number && data.declaredValueUsd >= 0 && data.declaredValueUsd <= 10000000
+        && isValidCurrency(data.currency)
+        && data.shippingFee is number && data.shippingFee >= 0
+        && data.vatRate is number && data.vatRate >= 0 && data.vatRate <= 1
+        && data.vatAmount is number && data.vatAmount >= 0
+        && data.dutyRate is number && data.dutyRate >= 0 && data.dutyRate <= 1
+        && data.dutyAmount is number && data.dutyAmount >= 0
+        && data.totalDue is number && data.totalDue >= 0
+        && data.shippingPaidBy in ['sender', 'receiver']
+        && data.taxPaidBy in ['sender', 'receiver']
+        && data.paymentStatus in ['paid', 'shipping_due_receiver', 'border_duty_due_receiver']
+        && data.paymentMethod in ['credit_card', 'bank_transfer', 'digital_wallet', 'unpaid']
+        && data.status in ['pending', 'in_transit', 'border_hold', 'out_for_delivery', 'delivered']
+        && data.routeStopOrder is number && data.routeStopOrder >= 0 && data.routeStopOrder <= 10000
+        && data.etaIso is string && data.etaIso.size() >= 4 && data.etaIso.size() <= 64
+        && data.smsEnabled is bool
+        && data.emailEnabled is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidShipmentPrivateDetails(data) {
+      return data.keys().hasAll(['shipmentId', 'streetAddress', 'updatedAt'])
+        && data.keys().hasOnly(['shipmentId', 'receiverEmail', 'receiverPhone', 'streetAddress', 'updatedAt'])
+        && data.shipmentId is string && data.shipmentId.size() >= 1 && data.shipmentId.size() <= 128 && data.shipmentId.matches('^[a-zA-Z0-9_\\-]+$')
+        && (!('receiverEmail' in data) || (data.receiverEmail is string && data.receiverEmail.size() <= 200))
+        && (!('receiverPhone' in data) || (data.receiverPhone is string && data.receiverPhone.size() <= 40))
+        && data.streetAddress is string && data.streetAddress.size() >= 1 && data.streetAddress.size() <= 300
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidShipmentMessage(data) {
+      return data.keys().hasAll(['shipmentId', 'senderId', 'senderName', 'senderRole', 'body', 'createdAt'])
+        && data.keys().hasOnly(['shipmentId', 'senderId', 'senderName', 'senderRole', 'body', 'createdAt'])
+        && data.shipmentId is string && data.shipmentId.size() >= 1 && data.shipmentId.size() <= 128 && data.shipmentId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.senderId is string && data.senderId.size() >= 1 && data.senderId.size() <= 128 && data.senderId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 100
+        && data.senderRole in ['customer', 'driver', 'admin']
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 1000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPod(data) {
+      return data.keys().hasAll(['shipmentId', 'driverId', 'signerName', 'signatureDataUrl', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['shipmentId', 'driverId', 'signerName', 'signatureDataUrl', 'photoDataUrl', 'notes', 'createdAt', 'updatedAt'])
+        && data.shipmentId is string && data.shipmentId.size() >= 1 && data.shipmentId.size() <= 128 && data.shipmentId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.driverId is string && data.driverId.size() >= 1 && data.driverId.size() <= 128 && data.driverId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.signerName is string && data.signerName.size() >= 1 && data.signerName.size() <= 120
+        && data.signatureDataUrl is string && data.signatureDataUrl.size() >= 20 && data.signatureDataUrl.size() <= 200000
+        && (!('photoDataUrl' in data) || (data.photoDataUrl is string && data.photoDataUrl.size() <= 400000))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 500))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInvoice(data) {
+      return data.keys().hasAll([
+          'invoiceNumber', 'shipmentId', 'trackingCode', 'ownerId', 'payerType',
+          'currency', 'subtotal', 'vatAmount', 'dutyAmount', 'totalAmount',
+          'paymentMethod', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'invoiceNumber', 'shipmentId', 'trackingCode', 'ownerId', 'payerType',
+          'currency', 'subtotal', 'vatAmount', 'dutyAmount', 'totalAmount',
+          'paymentMethod', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.invoiceNumber is string && data.invoiceNumber.size() >= 4 && data.invoiceNumber.size() <= 40
+        && data.shipmentId is string && data.shipmentId.size() >= 1 && data.shipmentId.size() <= 128 && data.shipmentId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.trackingCode is string && data.trackingCode.size() >= 5 && data.trackingCode.size() <= 32
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.payerType in ['sender', 'receiver']
+        && isValidCurrency(data.currency)
+        && data.subtotal is number && data.subtotal >= 0
+        && data.vatAmount is number && data.vatAmount >= 0
+        && data.dutyAmount is number && data.dutyAmount >= 0
+        && data.totalAmount is number && data.totalAmount >= 0
+        && data.paymentMethod in ['credit_card', 'bank_transfer', 'digital_wallet', 'unpaid']
+        && data.status in ['unpaid', 'paid', 'refunded']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['userId', 'shipmentId', 'trackingCode', 'channel', 'title', 'message', 'status', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'shipmentId', 'trackingCode', 'channel', 'title', 'message', 'status', 'createdAt'])
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 && data.userId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.shipmentId is string && data.shipmentId.size() >= 1 && data.shipmentId.size() <= 128 && data.shipmentId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.trackingCode is string && data.trackingCode.size() >= 5 && data.trackingCode.size() <= 32
+        && data.channel in ['push', 'sms', 'email']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 500
+        && data.status in ['sent', 'queued']
+        && data.createdAt is timestamp;
+    }
+
+    // Connection test doc
+    match /test/connection {
+      allow get: if isSignedIn();
+    }
+
+    // Admin registry
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if isValidId(adminId) && isAdmin();
+    }
+
+    // Users & Isolated PII
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isVerifiedEmail()
+        && isValidUserProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (isAdmin() || (isOwner(userId) && incoming().role == 'customer'));
+      allow update: if isValidId(userId)
+        && isVerifiedEmail()
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isOwner(userId) && incoming().role == existing().role && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'avatarUrl', 'updatedAt']))
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+
+      match /private/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isOwner(userId) || isAdmin());
+        allow create: if isValidId(userId) && isValidId(docId)
+          && isVerifiedEmail()
+          && isValidUserPrivateContact(incoming())
+          && incoming().uid == userId
+          && incoming().updatedAt == request.time
+          && (isOwner(userId) || isAdmin());
+        allow update: if isValidId(userId) && isValidId(docId)
+          && isVerifiedEmail()
+          && isValidUserPrivateContact(incoming())
+          && incoming().uid == existing().uid
+          && incoming().updatedAt == request.time
+          && (isOwner(userId) || isAdmin())
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'phone', 'defaultAddress', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(docId) && isAdmin();
+      }
+    }
+
+    // Shipments & Subcollections
+    match /shipments/{shipmentId} {
+      allow get: if isValidId(shipmentId) && isSignedIn() && (
+        existing().ownerId == request.auth.uid ||
+        existing().driverId == request.auth.uid ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.ownerId == request.auth.uid ||
+        resource.data.driverId == request.auth.uid ||
+        isAdmin()
+      );
+      allow create: if isValidId(shipmentId)
+        && isVerifiedEmail()
+        && isValidShipment(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (isAdmin() || (incoming().ownerId == request.auth.uid && incoming().status == 'pending'));
+      allow update: if isValidId(shipmentId)
+        && isVerifiedEmail()
+        && isValidShipment(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().trackingCode == existing().trackingCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().status != 'delivered' && (
+              // Action: Customer settles payment or notification prefs
+              (
+                existing().ownerId == request.auth.uid &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['paymentStatus', 'paymentMethod', 'totalDue', 'smsEnabled', 'emailEnabled', 'updatedAt'])
+              ) ||
+              // Action: Driver advances active delivery status
+              (
+                existing().driverId == request.auth.uid &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['status', 'routeStopOrder', 'etaIso', 'updatedAt'])
+              )
+            )
+          )
+        );
+      allow delete: if isValidId(shipmentId) && isAdmin();
+
+      match /private/{docId} {
+        allow get: if isValidId(shipmentId) && isValidId(docId) && isSignedIn() && (
+          get(/databases/$(database)/documents/shipments/$(shipmentId)).data.ownerId == request.auth.uid ||
+          get(/databases/$(database)/documents/shipments/$(shipmentId)).data.driverId == request.auth.uid ||
+          isAdmin()
+        );
+        allow list: if isValidId(shipmentId) && isSignedIn() && (
+          get(/databases/$(database)/documents/shipments/$(shipmentId)).data.ownerId == request.auth.uid ||
+          get(/databases/$(database)/documents/shipments/$(shipmentId)).data.driverId == request.auth.uid ||
+          isAdmin()
+        );
+        allow create, update: if isValidId(shipmentId) && isValidId(docId)
+          && isVerifiedEmail()
+          && isValidShipmentPrivateDetails(incoming())
+          && incoming().shipmentId == shipmentId
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/shipments/$(shipmentId))
+          && (
+            get(/databases/$(database)/documents/shipments/$(shipmentId)).data.ownerId == request.auth.uid ||
+            isAdmin()
+          );
+        allow delete: if isValidId(shipmentId) && isValidId(docId) && isAdmin();
+      }
+
+      match /messages/{messageId} {
+        allow get: if isValidId(shipmentId) && isValidId(messageId) && isSignedIn() && (
+          get(/databases/$(database)/documents/shipments/$(shipmentId)).data.ownerId == request.auth.uid ||
+          get(/databases/$(database)/documents/shipments/$(shipmentId)).data.driverId == request.auth.uid ||
+          isAdmin()
+        );
+        allow list: if isValidId(shipmentId) && isSignedIn() && (
+          get(/databases/$(database)/documents/shipments/$(shipmentId)).data.ownerId == request.auth.uid ||
+          get(/databases/$(database)/documents/shipments/$(shipmentId)).data.driverId == request.auth.uid ||
+          isAdmin()
+        );
+        allow create: if isValidId(shipmentId) && isValidId(messageId)
+          && isVerifiedEmail()
+          && isValidShipmentMessage(incoming())
+          && incoming().shipmentId == shipmentId
+          && incoming().senderId == request.auth.uid
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/shipments/$(shipmentId))
+          && (
+            get(/databases/$(database)/documents/shipments/$(shipmentId)).data.ownerId == request.auth.uid ||
+            get(/databases/$(database)/documents/shipments/$(shipmentId)).data.driverId == request.auth.uid ||
+            isAdmin()
+          );
+        allow update, delete: if isValidId(shipmentId) && isValidId(messageId) && isAdmin();
+      }
+
+      match /pod/{podId} {
+        allow get: if isValidId(shipmentId) && isValidId(podId) && isSignedIn() && (
+          get(/databases/$(database)/documents/shipments/$(shipmentId)).data.ownerId == request.auth.uid ||
+          get(/databases/$(database)/documents/shipments/$(shipmentId)).data.driverId == request.auth.uid ||
+          isAdmin()
+        );
+        allow list: if isValidId(shipmentId) && isSignedIn() && (
+          get(/databases/$(database)/documents/shipments/$(shipmentId)).data.ownerId == request.auth.uid ||
+          get(/databases/$(database)/documents/shipments/$(shipmentId)).data.driverId == request.auth.uid ||
+          isAdmin()
+        );
+        allow create: if isValidId(shipmentId) && isValidId(podId)
+          && isVerifiedEmail()
+          && isValidPod(incoming())
+          && incoming().shipmentId == shipmentId
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/shipments/$(shipmentId))
+          && (
+            get(/databases/$(database)/documents/shipments/$(shipmentId)).data.ownerId == request.auth.uid ||
+            get(/databases/$(database)/documents/shipments/$(shipmentId)).data.driverId == request.auth.uid ||
+            isAdmin()
+          );
+        allow update: if isValidId(shipmentId) && isValidId(podId) && isAdmin()
+          && isValidPod(incoming())
+          && incoming().shipmentId == existing().shipmentId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time;
+        allow delete: if isValidId(shipmentId) && isValidId(podId) && isAdmin();
+      }
+    }
+
+    // Invoices
+    match /invoices/{invoiceId} {
+      allow get: if isValidId(invoiceId) && isSignedIn() && (
+        existing().ownerId == request.auth.uid ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.ownerId == request.auth.uid ||
+        isAdmin()
+      );
+      allow create: if isValidId(invoiceId)
+        && isVerifiedEmail()
+        && isValidInvoice(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/shipments/$(incoming().shipmentId))
+        && (isAdmin() || incoming().ownerId == request.auth.uid);
+      allow update: if isValidId(invoiceId)
+        && isVerifiedEmail()
+        && isValidInvoice(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().shipmentId == existing().shipmentId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().ownerId == request.auth.uid &&
+            existing().status == 'unpaid' &&
+            incoming().status == 'paid' &&
+            incoming().subtotal == existing().subtotal &&
+            incoming().vatAmount == existing().vatAmount &&
+            incoming().dutyAmount == existing().dutyAmount &&
+            incoming().totalAmount == existing().totalAmount &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentMethod', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(invoiceId) && isAdmin();
+    }
+
+    // Automated Notifications Log
+    match /notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && isSignedIn() && (
+        existing().userId == request.auth.uid ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.userId == request.auth.uid ||
+        isAdmin()
+      );
+      allow create: if isValidId(notificationId)
+        && isVerifiedEmail()
+        && isValidNotification(incoming())
+        && incoming().createdAt == request.time
+        && (isAdmin() || incoming().userId == request.auth.uid);
+      allow update, delete: if isValidId(notificationId) && isAdmin();
+    }
+  }
+}
